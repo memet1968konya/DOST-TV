@@ -1,0 +1,42 @@
+name: TV Next startup
+on:
+  push:
+    branches: [tv48-release]
+    paths: ['.github/workflows/next-test.yml']
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cat next/part-* > next.apk
+          echo "$(jq -r .sha256 next/update.json)  next.apk" | sha256sum -c -
+          sudo chmod 666 /dev/kvm
+          cat > smoke.sh <<'SCRIPT'
+          set -eu
+          pkg=apphosts.ibo39.dost.tvnew
+          adb install next.apk
+          adb shell input keyevent 82
+          for i in 1 2; do
+            adb shell am force-stop "$pkg"
+            adb logcat -c
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg"
+            sleep 22
+            adb logcat -b crash -d | head -40
+            adb shell dumpsys activity activities | grep -m1 mResumedActivity | grep -F "$pkg/"
+            adb shell pidof "$pkg"
+          done
+          SCRIPT
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: tv_1080p
+          disable-animations: true
+          script: bash smoke.sh
