@@ -34,6 +34,7 @@ java -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --min-api 21 --lib "$lib" --cl
 java -jar apktool.jar d -r base.apk -o decoded
 python3 "$src/patch.py" decoded
 python3 "$src/screens.py" decoded
+python3 "$src/feed.py" decoded
 java -jar apktool.jar b decoded -o mod2.apk
 python3 "$src/package.py"
 "$bt/zipalign" -P 16 4 unsigned.apk "$output/media3-unsigned.apk"
