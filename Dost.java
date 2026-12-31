@@ -67,7 +67,7 @@ public final class Dost {
         if(!checked.compareAndSet(false,true)) return;
         new Thread(()->{
             try {
-                HttpsURLConnection c=(HttpsURLConnection)new URL(repo+"latest/download/update.json").openConnection();
+                HttpsURLConnection c=(HttpsURLConnection)new URL(repo+"download/direct/update.json").openConnection();
                 c.setConnectTimeout(6000); c.setReadTimeout(6000);
                 StringBuilder b=new StringBuilder();
                 try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){

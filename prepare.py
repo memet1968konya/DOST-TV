@@ -3,7 +3,7 @@ import sys,hashlib,subprocess,os,tempfile
 src=Path(sys.argv[1]).resolve()
 if hashlib.sha256(src.read_bytes()).hexdigest()!='3475ff1caff5d5d9d1dad47013c649c8863431bdb422bc7ad8345ea205d9a99f':
     raise ValueError('3.9 APK doğrulanamadı')
-out=Path('DOST-TV-4.2-unsigned.apk').resolve()
+out=Path('DOST-TV-4.3-unsigned.apk').resolve()
 if out.exists():raise FileExistsError(out)
 here=Path(__file__).resolve().parent
 sdk=Path(os.environ['ANDROID_HOME']).resolve()
@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory() as tmp:
     run(sys.executable,here/'patch.py','decoded')
     run(sys.executable,here/'pairpatch.py','decoded')
     run(sys.executable,here/'persist.py','decoded')
+    run(sys.executable,here/'launcher.py','decoded','--standalone')
     run('apktool','b','decoded','-o','main.apk')
     run(tools/'zipalign','-p','4','main.apk',out)
     os.chdir(here)
