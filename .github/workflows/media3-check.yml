@@ -18,7 +18,7 @@ jobs:
         env:
           VERSION: ${{ steps.stable.outputs.version }}
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
           bash media3/build.sh "$VERSION"
       - uses: actions/upload-artifact@v4
         if: steps.stable.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
