@@ -10,7 +10,7 @@ def u(i):return unpack_from('<I',b,i)[0]
 def w(i,v):pack_into('<I',b,i,v)
 def e(s):return s.encode('utf-16le')
 b=b.replace(e('apphosts.ibo39.dost.panel'),e('apphosts.ibo39.dost.media'))
-b=b.replace(e('4.2')+bytes(2),e('4.5')+bytes(2))
+b=b.replace(e('4.2')+bytes(2),e('4.6')+bytes(2))
 n=u(16); off=8+u(28); end=8+u(12)
 def string(i):
  if i>=n:return ''
@@ -23,7 +23,7 @@ while p<len(b):
   tag=string(u(p+20))
   for j in range(p+36,p+36+20*(u(p+28)&65535),20):
    k=string(u(j+4));v=u(j+16)
-   if tag=='manifest' and k=='versionCode':w(j+16,48)
+   if tag=='manifest' and k=='versionCode':w(j+16,49)
    if tag=='application' and k=='label':
     w(j+8,n);w(j+12,0x03000008);w(j+16,n)
    if tag=='activity' and k=='name' and string(v)=='com.flextv.livestore.activities.HomeActivity':
@@ -40,7 +40,7 @@ assert len(activities)==2
 b[after:after]=b''.join(activities)
 extra=bytearray()
 offsets=bytearray()
-for name in ['DOST TV 4.5','at.dizi.rehber.Ana','at.dizi.rehber.Oynat']:
+for name in ['DOST TV 4.6','at.dizi.rehber.Ana','at.dizi.rehber.Oynat']:
  offsets+=pack('<I',end-off+len(extra))
  extra+=pack('<H',len(name))+e(name)+bytes(2)
 extra+=bytes(-len(extra)%4)
@@ -52,12 +52,7 @@ with ZipFile('unsigned.apk','w',ZIP_DEFLATED) as out:
   if f.filename.startswith('META-INF/') and f.filename.endswith(('.MF','.SF','.RSA','.DSA','.EC')):continue
   data=z.read(f)
   if f.filename=='AndroidManifest.xml':data=b
-  if f.filename=='classes.dex':data=ZipFile('mod2.apk').read(f.filename)
-  if f.filename=='classes4.dex':
-   assert data.count(b'latest/download/update.json')==1
-   data=bytearray(data.replace(b'latest/download/update.json',b'download/media3/update.json'))
-   data[12:32]=hashlib.sha1(data[32:]).digest()
-   pack_into('<I',data,8,zlib.adler32(data[12:]))
+  if f.filename in ('classes.dex','classes4.dex'):data=ZipFile('mod2.apk').read(f.filename)
   out.writestr(f,data)
  for i,file in enumerate(sorted(Path('dex').glob('classes*.dex')),5):
   out.write(file,'classes%d.dex'%i)
