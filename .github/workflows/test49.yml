@@ -1,0 +1,46 @@
+name: TV 4.9 startup
+on:
+  push:
+    branches: [tv48-release]
+    paths: ['.github/workflows/test49.yml']
+permissions:
+  contents: read
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          cat next/part-* > old.apk
+          cat tv49/part-* > next.apk
+          echo "$(jq -r .sha256 tv49/update.json)  next.apk" | sha256sum -c -
+          sudo chmod 666 /dev/kvm
+          cat > smoke.sh <<'SCRIPT'
+          set -eu
+          pkg=apphosts.ibo39.dost.tvnew
+          adb install -g old.apk
+          adb install -r -g next.apk
+          adb shell input keyevent 82
+          for i in 1 2; do
+            adb shell am force-stop "$pkg"
+            adb logcat -c
+            adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg"
+            adb shell am start -W -n "$pkg/com.flextv.livestore.MainActivity"
+            sleep 16
+            adb logcat -b crash -d | head -40
+            adb shell dumpsys window | grep mCurrentFocus || true
+            adb shell dumpsys activity activities | grep -m1 mResumedActivity | tee /dev/stderr | grep -F "$pkg/"
+            adb shell pidof "$pkg"
+          done
+          SCRIPT
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: tv_1080p
+          disable-animations: true
+          script: bash smoke.sh
