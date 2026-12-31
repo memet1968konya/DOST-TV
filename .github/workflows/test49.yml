@@ -1,4 +1,4 @@
-name: TV 4.9 final startup
+name: TV 4.9 verify playback
 on:
   push:
     branches: [tv48-release]
@@ -29,20 +29,21 @@ jobs:
             adb logcat -c
             adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg"
             adb shell am start -W -n "$pkg/com.flextv.livestore.MainActivity"
-            sleep 10
+            sleep 16
             adb logcat -b crash -d | head -40
             adb shell dumpsys window | grep mCurrentFocus || true
             adb shell dumpsys activity activities | grep -m1 mResumedActivity | tee focus.txt | grep -F "$pkg/"
             cat focus.txt
             adb shell pidof "$pkg"
           done
-          sed -e 's/pkg=apphosts.ibo39.dost.media/pkg=apphosts.ibo39.dost.tvnew/' -e 's/com.andyhax.MainActivity/com.flextv.livestore.MainActivity/g' -e '/adb install -g current.apk/d' media3/live.sh > playback.sh
+          sed -e 's/sleep 16/sleep 25/' -e 's/pkg=apphosts.ibo39.dost.media/pkg=apphosts.ibo39.dost.tvnew/' -e 's/com.andyhax.MainActivity/com.flextv.livestore.MainActivity/g' -e '/adb install -g current.apk/d' media3/live.sh > playback.sh
           bash playback.sh
           adb shell input keyevent 82
           sleep 2
           adb shell uiautomator dump /sdcard/controls.xml || true
           adb shell cat /sdcard/controls.xml | grep -oE 'Harici oynatıcı seç|Altyazı indir|Gömülü altyazılar' || true
           adb shell pidof "$pkg"
+          grep -q "/live/demo/demo/1.ts HTTP/1.1.*200" server.log
           SCRIPT
       - uses: reactivecircus/android-emulator-runner@v2
         with:
