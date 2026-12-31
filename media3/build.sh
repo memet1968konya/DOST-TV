@@ -38,3 +38,4 @@ python3 "$src/feed.py" decoded
 java -jar apktool.jar b decoded -o mod2.apk
 python3 "$src/package.py"
 "$bt/zipalign" -P 16 4 unsigned.apk "$output/media3-unsigned.apk"
+python3 "$src/verify.py" "$output/media3-unsigned.apk"
