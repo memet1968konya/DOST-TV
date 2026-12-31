@@ -1,4 +1,4 @@
-name: TV 4.9 startup
+name: TV 4.9 final startup
 on:
   push:
     branches: [tv48-release]
@@ -29,7 +29,7 @@ jobs:
             adb logcat -c
             adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg"
             adb shell am start -W -n "$pkg/com.flextv.livestore.MainActivity"
-            sleep 16
+            sleep 10
             adb logcat -b crash -d | head -40
             adb shell dumpsys window | grep mCurrentFocus || true
             adb shell dumpsys activity activities | grep -m1 mResumedActivity | tee focus.txt | grep -F "$pkg/"
