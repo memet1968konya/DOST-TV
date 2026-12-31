@@ -1,0 +1,48 @@
+name: DOST TV Next 4.9
+on:
+  push:
+    branches: [tv48-release]
+    paths: ['.github/workflows/tv49.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 53041283333 --json headSha -q .headSha)" = 85d788470f01c6f3c724e0b088e2cfa783c5f1e8
+          for i in {1..48}; do
+            result=$(gh run view 53041283333 --json conclusion -q .conclusion)
+            if [ "$result" = success ]; then break; fi
+            sleep 10
+          done
+          test "$result" = success
+          cd tv49
+          test "$(jq -er .sha256 update.json)" = dd52e921fd77c8b3782b25451cc3adf29125c94161648932858cd7d28d8d7562
+          cat part-* > DOST-TV.apk
+          echo "$(jq -er .sha256 update.json)  DOST-TV.apk" | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs DOST-TV.apk > cert
+          grep -Fx 'Signer #1 certificate SHA-256 digest: c25a1c0fa126902fb10eaffd159747c3f1fd8a0837499555d7bfa344d88427a6' cert
+          "$tools/aapt" dump badging DOST-TV.apk > info
+          grep -F "package: name='apphosts.ibo39.dost.tvnew' versionCode='52' versionName='4.9'" info
+          grep -F "leanback-launchable-activity: name='com.flextv.livestore.MainActivity'" info
+          if ! gh release view v4.9-52 >/dev/null 2>&1; then
+            gh release create v4.9-52 DOST-TV.apk update.json --target "$GITHUB_SHA" --latest=false --title 'DOST TV 4.9 · TV testi' --notes '4.8 üzerine kurulur. Koyu tema, yeni logo, SRT/VTT bağlantısından indirme ve harici oynatıcı menüsü. 4.7 ile yan yana kurulur.'
+          fi
+          gh release download v4.9-52 -p DOST-TV.apk -p update.json -D verify
+          cmp DOST-TV.apk verify/DOST-TV.apk
+          cmp update.json verify/update.json
+          gh release download tvnext -p update.json -D prior
+          jq -e '.app_version_code == 51 or .app_version_code == 52' prior/update.json
+          gh release upload tvnext DOST-TV.apk update.json --clobber
+          gh release download tvnext -p DOST-TV.apk -p update.json -D stable
+          cmp DOST-TV.apk stable/DOST-TV.apk
+          cmp update.json stable/update.json
