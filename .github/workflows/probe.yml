@@ -5,6 +5,19 @@ on:
 permissions:
   contents: read
 jobs:
+  launcher:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: tv_1080p
+          disable-animations: true
+          script: bash checks/launcher.sh
   launch:
     runs-on: ubuntu-latest
     timeout-minutes: 18
