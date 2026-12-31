@@ -25,10 +25,11 @@ jobs:
           for i in 1 2; do
             adb shell am force-stop "$pkg"
             adb logcat -c
-            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg"
+            adb shell cmd package query-activities --brief -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$pkg"
+            adb shell am start -W -n "$pkg/com.flextv.livestore.MainActivity"
             sleep 22
             adb logcat -b crash -d | head -40
-            adb shell dumpsys activity activities | grep -m1 mResumedActivity | grep -F "$pkg/"
+            adb shell dumpsys activity activities | grep -m1 mResumedActivity | tee /dev/stderr | grep -F "$pkg/"
             adb shell pidof "$pkg"
           done
           SCRIPT
