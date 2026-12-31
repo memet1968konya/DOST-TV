@@ -1,0 +1,20 @@
+name: DOST Media3 4.5
+on:
+  push:
+    branches: [tv45-release]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd delivery
+          echo "$(jq -r .sha256 update.json)  DOST-TV.apk" | sha256sum -c -
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs DOST-TV.apk | grep -F '5fc93b3a31a5f89a4a53f2db4e4ae96076451b15de6437f60f6799e752713cfe'
+          gh release create v4.5-48 DOST-TV.apk update.json --target "$GITHUB_SHA" --prerelease --latest=false --title 'DOST TV 4.5 · Media3' --notes '4.2 yanında ayrı kurulur. 22F menü, Web Dizi, kanal tuşları ve Android 6+ için Media3 1.11.2. Fiziksel TV doğrulaması bekleniyor.'
+          gh release create media3 update.json --target "$GITHUB_SHA" --prerelease --latest=false --title 'DOST Media3 sürüm bilgisi' --notes '4.5 kurulumu için v4.5-48 sürümünü seçin.'
