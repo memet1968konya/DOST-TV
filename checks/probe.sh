@@ -14,14 +14,16 @@ for f in current probe; do
  "$bt/apksigner" sign --ks runner.p12 --ks-pass pass:ephemeral "$f.apk"
  adb install -g "$f.apk"
 done
-adb logcat -c
-adb shell am instrument -w tv.test/.Check || true
-adb logcat -d -s PROBE DOST AndroidRuntime ExoPlayerImplInternal |head -120
-cat server.log|tail -4
-for scene in LiveActivity MoviePlayerActivity SeasonActivity; do
+adb shell input keyevent 82
+adb shell dumpsys package apphosts.ibo39.dost.media | grep versionCode
+bad=0
+for scene in HomeActivity LiveChannelActivity LiveActivity; do
  adb logcat -c
- timeout 32 adb shell am instrument -w -e scene "$scene" tv.test/.Check || true
- adb logcat -d -s PROBE DOST AndroidRuntime ExoPlayerImplInternal |head -70
+ timeout 32 adb shell am instrument -w -e scene "$scene" tv.test/.Check || bad=1
+ adb logcat -d -s PROBE DOST AndroidRuntime ExoPlayerImplInternal chromium > "$scene.log"
+ head -85 "$scene.log"
+ if grep -q 'FATAL EXCEPTION' "$scene.log" || ! grep -Eq 'player .* position [1-9][0-9]+ state 3' "$scene.log"; then bad=1; fi
  adb shell am force-stop apphosts.ibo39.dost.media
 done
 tail -10 server.log
+exit "$bad"

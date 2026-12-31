@@ -35,6 +35,8 @@ public class Check extends Instrumentation {
    Log.i("PROBE","seeded "+scene);
   }catch(Throwable t){Log.e("PROBE","seed failed",t);}
  }
+ volatile Activity active;
+ public void callActivityOnResume(Activity a){super.callActivityOnResume(a);active=a;Log.i("PROBE","resume "+a);}
  void sceneTest(){
   runOnMainSync(this::seed);
   try{
@@ -42,10 +44,15 @@ public class Check extends Instrumentation {
    intent.putExtra("name","Test1").putExtra("series_name","Test1").putExtra("series_id","1").putExtra("stream_id","1").putExtra("image_url","").putExtra("tmdb_id","").putExtra("description","");
    Activity a=startActivitySync(intent);
    Log.i("PROBE","opened "+a);
+   if(scene.equals("HomeActivity")){
+    SystemClock.sleep(3500);
+    runOnMainSync(()->Log.i("PROBE","focus "+a.getCurrentFocus()));
+    sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);
+   }
    for(int i=0;i<2;i++){
     SystemClock.sleep(4500);
     runOnMainSync(()->{
-     try{Object p=a.getClass().getField("player").get(a);Class<?> api=cls("com.google.android.exoplayer2.Player");
+     try{Object p=active.getClass().getField("player").get(active);Class<?> api=cls("com.google.android.exoplayer2.Player");
       Log.i("PROBE","player "+p+" position "+api.getMethod("getCurrentPosition").invoke(p)+" state "+api.getMethod("getPlaybackState").invoke(p));}
      catch(Throwable t){Log.i("PROBE","screen="+a.getClass()+" focus="+a.hasWindowFocus()+" "+t);}
     });
