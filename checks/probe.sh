@@ -17,11 +17,11 @@ done
 adb shell input keyevent 82
 adb shell dumpsys package apphosts.ibo39.dost.media | grep versionCode
 bad=0
-for scene in MoviePlayerActivity HomeActivity; do
+for scene in SeriesPlayerActivity MoviePlayerActivity HomeActivity; do
  adb logcat -c
  timeout 32 adb shell am instrument -w -e scene "$scene" tv.test/.Check || bad=1
  adb logcat -d -s PROBE DOST AndroidRuntime ExoPlayerImplInternal chromium > "$scene.log"
- if [ "$scene" = MoviePlayerActivity ]; then
+ if [ "$scene" != HomeActivity ]; then
   grep -q 'CUE ON DOST TEST TR' "$scene.log" && grep -q 'CUE OFF OK' "$scene.log" || bad=1
  fi
  head -85 "$scene.log"

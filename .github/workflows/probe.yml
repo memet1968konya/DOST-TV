@@ -30,3 +30,10 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           script: bash checks/probe.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOST-4.8-51-unsigned
+          path: media3-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7

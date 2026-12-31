@@ -23,6 +23,13 @@ public class Check extends Instrumentation {
    }
    pref.getClass().getMethod("setSharedPreferenceAppInfo",infoType).invoke(pref,info);
    set(pref,"SharedPreferenceDeviceType","TV");
+   if(scene.equals("SeriesPlayerActivity")){
+    pref.getClass().getMethod("setSharedPreferenceISM3U",boolean.class).invoke(pref,false);
+    Object ep=cls(base+"models.EpisodeModel").getConstructor().newInstance();
+    set(ep,"Id","1");set(ep,"Title","Episode");set(ep,"Series_name","Test1");set(ep,"Episode_num","1");set(ep,"Container_extension","mkv");set(ep,"Stream_icon","");
+    ep.getClass().getMethod("setSeason",int.class).invoke(ep,1);
+    pref.getClass().getMethod("setSharedPreferenceEpisodeModels",java.util.List.class).invoke(pref,java.util.Collections.singletonList(ep));
+   }
    Object category=cls(base+"models.CategoryModel").getConstructor(String.class,String.class).newInstance("1","Demo");
    pref.getClass().getMethod("setSharedPreferenceLiveCategory",java.util.List.class).invoke(pref,java.util.Collections.singletonList(category));
    Class<?> controller=cls(base+"helper.RealmController");
@@ -50,6 +57,7 @@ public class Check extends Instrumentation {
   try{
    Intent intent=new Intent().setClassName(getTargetContext(),"com.flextv.livestore.activities."+scene).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
    intent.putExtra("name","Test1").putExtra("series_name","Test1").putExtra("series_id","1").putExtra("stream_id","1").putExtra("image_url","").putExtra("tmdb_id","").putExtra("description","");
+   intent.putExtra("position",0);
    Activity a=startActivitySync(intent);
    Log.i("PROBE","opened "+a);
    if(scene.equals("HomeActivity")){
@@ -57,7 +65,7 @@ public class Check extends Instrumentation {
     runOnMainSync(()->Log.i("PROBE","focus "+a.getCurrentFocus()));
     sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);
    }
-   if(scene.equals("MoviePlayerActivity")){
+   if(scene.equals("MoviePlayerActivity")||scene.equals("SeriesPlayerActivity")){
     SystemClock.sleep(4000);
     for(boolean on:new boolean[]{true,false}){
      runOnMainSync(()->{
