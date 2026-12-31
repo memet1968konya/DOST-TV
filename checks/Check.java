@@ -5,9 +5,10 @@ import android.os.*;
 import android.util.Log;
 import android.view.*;
 public class Check extends Instrumentation {
- public void onCreate(Bundle b){super.onCreate(b);scene=b.getString("scene");start();}
+ public void onCreate(Bundle b){super.onCreate(b);scene=b.getString("scene");external="External".equals(scene);if(external)scene="SeriesPlayerActivity";start();}
  Object player;
  String scene;
+ boolean external;
  void set(Object o,String name,String value)throws Exception{o.getClass().getMethod("set"+name,String.class).invoke(o,value);}
  void seed(){
   try{
@@ -66,6 +67,24 @@ public class Check extends Instrumentation {
     sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);
    }
    if(scene.equals("MoviePlayerActivity")||scene.equals("SeriesPlayerActivity")){
+    if(external){
+     SystemClock.sleep(1200);
+     runOnMainSync(()->{
+      try{
+       String prefix="com.google.android.exoplayer2.";
+       Object p=a.getClass().getField("player").get(a);
+       Class<?> api=cls(prefix+"Player"),mb=cls(prefix+"MediaItem$Builder"),sb=cls(prefix+"MediaItem$SubtitleConfiguration$Builder");
+       Object sub=sb.getConstructor(android.net.Uri.class).newInstance(android.net.Uri.parse("http://127.0.0.1:8888/caption.srt"));
+       sb.getMethod("setMimeType",String.class).invoke(sub,"application/x-subrip");
+       sb.getMethod("setLanguage",String.class).invoke(sub,"tr");
+       Object media=mb.getConstructor().newInstance();
+       mb.getMethod("setUri",String.class).invoke(media,"http://127.0.0.1:8888/test.ts");
+       mb.getMethod("setSubtitleConfigurations",java.util.List.class).invoke(media,java.util.Collections.singletonList(sb.getMethod("build").invoke(sub)));
+       api.getMethod("setMediaItem",cls(prefix+"MediaItem")).invoke(p,mb.getMethod("build").invoke(media));
+       api.getMethod("prepare").invoke(p);api.getMethod("play").invoke(p);
+      }catch(Exception e){Log.e("PROBE","sidecar error",e);}
+     });
+    }
     SystemClock.sleep(4000);
     for(boolean on:new boolean[]{true,false}){
      runOnMainSync(()->{
@@ -81,8 +100,6 @@ public class Check extends Instrumentation {
       try{Object p=a.getClass().getField("player").get(a);
        Object g=cls("com.google.android.exoplayer2.Player").getMethod("getCurrentCues").invoke(p);
        java.util.List<?> cues=(java.util.List<?>)g.getClass().getField("cues").get(g);
-       Object tr=cls("com.google.android.exoplayer2.Player").getMethod("getCurrentTracks").invoke(p);
-       Log.i("PROBE","text selected "+tr.getClass().getMethod("isTypeSelected",int.class).invoke(tr,3));
        Log.i("PROBE","cue count "+cues.size());
        if(on&&!cues.isEmpty())Log.i("PROBE","CUE ON "+cues.get(0).getClass().getField("text").get(cues.get(0)));
        if(!on&&cues.isEmpty())Log.i("PROBE","CUE OFF OK");

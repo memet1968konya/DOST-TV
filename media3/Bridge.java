@@ -71,10 +71,30 @@ final class Bridge extends DostTVBasePlayer {
     androidx.media3.common.TrackSelectionParameters.Builder b=core.getTrackSelectionParameters().buildUpon()
      .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_TEXT)
      .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT,index==0);
+    android.util.Log.d("DOST","Subtitle option "+index);
     if(index>0)b.addOverride(options.get(index-1));
     core.setTrackSelectionParameters(b.build());
    }).show();
-  picker.getListView().requestFocus();
+  android.widget.ListView rows=picker.getListView();
+  int[] cursor={checked};
+  picker.setOnKeyListener((dialog,key,event)->{
+   if(key==KeyEvent.KEYCODE_DPAD_DOWN||key==KeyEvent.KEYCODE_DPAD_UP){
+    if(event.getAction()==KeyEvent.ACTION_DOWN){
+     cursor[0]=Math.max(0,Math.min(options.size(),cursor[0]+(key==KeyEvent.KEYCODE_DPAD_DOWN?1:-1)));
+     rows.setSelection(cursor[0]);
+    }
+    return true;
+   }
+   if(key==KeyEvent.KEYCODE_ENTER||key==KeyEvent.KEYCODE_DPAD_CENTER){
+    if(event.getAction()==KeyEvent.ACTION_UP){
+     int i=cursor[0];
+     rows.performItemClick(rows.getChildAt(i-rows.getFirstVisiblePosition()),i,rows.getItemIdAtPosition(i));
+    }
+    return true;
+   }
+   return false;
+  });
+  rows.requestFocus();
   picker.getListView().setSelection(checked);
   return true;
  }

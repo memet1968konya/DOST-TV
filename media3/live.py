@@ -4,7 +4,10 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   p=u.urlparse(self.path)
   a=u.parse_qs(p.query).get("action",[""])[0]
-  if p.path.endswith('.mkv'):
+  if p.path.endswith('.srt'):
+   data=open('sample.srt','rb').read().replace(b'DOST TEST TR',b'EXTERNAL TR')
+   typ='application/x-subrip'
+  elif p.path.endswith('.mkv'):
    data=open('sample.mkv','rb').read()
    typ='video/x-matroska'
   elif p.path.endswith(('.ts','.mp4')):

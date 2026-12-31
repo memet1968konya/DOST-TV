@@ -17,12 +17,14 @@ done
 adb shell input keyevent 82
 adb shell dumpsys package apphosts.ibo39.dost.media | grep versionCode
 bad=0
-for scene in SeriesPlayerActivity MoviePlayerActivity HomeActivity; do
+for scene in SeriesPlayerActivity MoviePlayerActivity External HomeActivity; do
  adb logcat -c
- timeout 32 adb shell am instrument -w -e scene "$scene" tv.test/.Check || bad=1
+ timeout 45 adb shell am instrument -w -e scene "$scene" tv.test/.Check || bad=1
  adb logcat -d -s PROBE DOST AndroidRuntime ExoPlayerImplInternal chromium > "$scene.log"
  if [ "$scene" != HomeActivity ]; then
-  grep -q 'CUE ON DOST TEST TR' "$scene.log" && grep -q 'CUE OFF OK' "$scene.log" || bad=1
+  expected="DOST TEST TR"
+  if [ "$scene" = External ]; then expected="EXTERNAL TR"; fi
+  grep -q "CUE ON $expected" "$scene.log" && grep -q 'CUE OFF OK' "$scene.log" || bad=1
  fi
  head -85 "$scene.log"
  if grep -q 'FATAL EXCEPTION' "$scene.log" || ! grep -Eq 'player .* position [1-9][0-9]+ state 3' "$scene.log"; then bad=1; fi
