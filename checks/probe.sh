@@ -10,6 +10,8 @@ javac -source 8 -target 8 -classpath "$lib" -d code checks/Check.java
 "$bt/aapt2" link -I "$lib" --manifest checks/AndroidManifest.xml -o probe.apk
 zip -q probe.apk classes.dex
 keytool -genkeypair -keystore runner.p12 -alias runner -storepass ephemeral -keyalg RSA -dname CN=Runner
+echo 'bf92dbfab28f968d13df98991285c56f71b1b0de638859b9dc80775b43c54293  current.apk' | sha256sum -c -
+"$bt/apksigner" verify --print-certs current.apk | grep -F '5fc93b3a31a5f89a4a53f2db4e4ae96076451b15de6437f60f6799e752713cfe'
 for f in current probe; do
  "$bt/apksigner" sign --ks runner.p12 --ks-pass pass:ephemeral "$f.apk"
  adb install -g "$f.apk"

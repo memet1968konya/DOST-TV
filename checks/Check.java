@@ -15,6 +15,13 @@ public class Check extends Instrumentation {
    Object pref=cls(base+"helper.PreferenceHelper").getConstructor(Context.class).newInstance(c);
    set(pref,"SharedPreferenceServerUrl","http://127.0.0.1:8888/");
    set(pref,"SharedPreferenceUsername","demo");set(pref,"SharedPreferencePassword","demo");
+   Class<?> infoType=cls(base+"models.AppInfoModel");
+   Object info=infoType.getConstructor().newInstance();
+   for(java.lang.reflect.Field field:infoType.getDeclaredFields()){
+    if(java.lang.reflect.Modifier.isStatic(field.getModifiers())||field.getType()!=String.class)continue;
+    field.setAccessible(true);field.set(info,"1");
+   }
+   pref.getClass().getMethod("setSharedPreferenceAppInfo",infoType).invoke(pref,info);
    Object category=cls(base+"models.CategoryModel").getConstructor(String.class,String.class).newInstance("1","Demo");
    pref.getClass().getMethod("setSharedPreferenceLiveCategory",java.util.List.class).invoke(pref,java.util.Collections.singletonList(category));
    Class<?> controller=cls(base+"helper.RealmController");
