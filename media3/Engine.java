@@ -3,6 +3,9 @@ import android.content.Context;
 import com.google.android.exoplayer2.*;
 
 public final class Engine {
+ public static boolean subtitles(android.app.Activity host,Player player){
+  return player instanceof Bridge && ((Bridge)player).subtitleMenu(host);
+ }
  public static Player create(Context c,ExoPlayer.Builder fallback){
   if(android.os.Build.VERSION.SDK_INT>=23) {
    try { return new Bridge(c); }

@@ -86,3 +86,14 @@ for name in ['LiveActivity','LiveChannelActivity']:
     return v0
     :dost_original
 ''')
+
+# Ask the active Media3 player first. Keep the existing online search fallback.
+for name in ['SeriesPlayerActivity','MoviePlayerActivity']:
+ hook(name,'getSubtitleTrackFromVideo','start','''
+    iget-object v0, p0, @->player:Lcom/google/android/exoplayer2/Player;
+    invoke-static {p0, v0}, Ltv/dost/media/Engine;->subtitles(Landroid/app/Activity;Lcom/google/android/exoplayer2/Player;)Z
+    move-result v0
+    if-eqz v0, :dost_original_subtitles
+    return-void
+    :dost_original_subtitles
+''')

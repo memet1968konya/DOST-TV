@@ -34,7 +34,7 @@ public class Check extends Instrumentation {
     set(m,"Name","Test1");set(m,"Category_id","1");set(m,"Category_name","Demo");set(m,"Stream_icon","");
     if(n.equals("SeriesModel"))set(m,"Series_id","1");
     else{set(m,"Stream_id","1");set(m,"Url","http://127.0.0.1:8888/live/demo/demo/1.ts");set(m,"Added","1700000000");
-     if(n.equals("MovieModel")){set(m,"Extension","ts");set(m,"Stream_type","movie");}
+     if(n.equals("MovieModel")){set(m,"Url","http://127.0.0.1:8888/movie/demo/demo/1.mkv");set(m,"Extension","mkv");set(m,"Stream_type","movie");}
      else{set(m,"Num","1");set(m,"Stream_type","live");set(m,"Id","1");set(m,"Tv_archive","0");set(m,"Tv_archive_duration","0");}
     }
     db.getClass().getMethod("insert",cls("io.realm.RealmModel")).invoke(db,m);
@@ -56,6 +56,29 @@ public class Check extends Instrumentation {
     SystemClock.sleep(3500);
     runOnMainSync(()->Log.i("PROBE","focus "+a.getCurrentFocus()));
     sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);
+   }
+   if(scene.equals("MoviePlayerActivity")){
+    SystemClock.sleep(4000);
+    for(boolean on:new boolean[]{true,false}){
+     runOnMainSync(()->{
+      try{java.lang.reflect.Method method=a.getClass().getDeclaredMethod("getSubtitleTrackFromVideo");
+       method.setAccessible(true);method.invoke(a);}
+      catch(Exception e){Log.e("PROBE","menu",e);}
+     });
+     SystemClock.sleep(700);
+     sendKeyDownUpSync(on?KeyEvent.KEYCODE_DPAD_DOWN:KeyEvent.KEYCODE_DPAD_UP);
+     sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);
+     SystemClock.sleep(2100);
+     runOnMainSync(()->{
+      try{Object p=a.getClass().getField("player").get(a);
+       Object g=cls("com.google.android.exoplayer2.Player").getMethod("getCurrentCues").invoke(p);
+       java.util.List<?> cues=(java.util.List<?>)g.getClass().getField("cues").get(g);
+       Log.i("PROBE","cue count "+cues.size());
+       if(on&&!cues.isEmpty())Log.i("PROBE","CUE ON "+cues.get(0).getClass().getField("text").get(cues.get(0)));
+       if(!on&&cues.isEmpty())Log.i("PROBE","CUE OFF OK");
+      }catch(Exception e){Log.e("PROBE","cues",e);}
+     });
+    }
    }
    for(int i=0;i<2;i++){
     SystemClock.sleep(4500);

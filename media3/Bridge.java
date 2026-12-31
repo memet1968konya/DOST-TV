@@ -41,6 +41,41 @@ final class Bridge extends DostTVBasePlayer {
    }
   });
  }
+ boolean subtitleMenu(android.app.Activity host){
+  if(closed || host.isFinishing() || host.isDestroyed())return false;
+  List<String> labels=new ArrayList<>();
+  List<androidx.media3.common.TrackSelectionOverride> options=new ArrayList<>();
+
+  String lang=Locale.getDefault().getLanguage();
+  labels.add("tr".equals(lang)?"Kapalı":"de".equals(lang)?"Aus":"Off");
+  int checked=0;
+  for(androidx.media3.common.Tracks.Group group:core.getCurrentTracks().getGroups()){
+   if(group.getType()!=androidx.media3.common.C.TRACK_TYPE_TEXT)continue;
+   for(int i=0;i<group.length;i++){
+    if(!group.isTrackSupported(i))continue;
+    androidx.media3.common.Format f=group.getTrackFormat(i);
+    String label=f.label;
+    if((label==null||label.isEmpty())&&f.language!=null)label=Locale.forLanguageTag(f.language).getDisplayLanguage();
+    if(label==null||label.isEmpty())label="CC "+labels.size();
+    if(group.isTrackSelected(i))checked=labels.size();
+    labels.add(label);
+    options.add(new androidx.media3.common.TrackSelectionOverride(group.getMediaTrackGroup(),i));
+   }
+  }
+  if(options.isEmpty())return false;
+  new android.app.AlertDialog.Builder(host)
+   .setTitle("tr".equals(lang)?"Altyazı":"de".equals(lang)?"Untertitel":"Subtitles")
+   .setSingleChoiceItems(labels.toArray(new String[0]),checked,(dialog,index)->{
+    dialog.dismiss();
+    if(closed||host.isDestroyed())return;
+    androidx.media3.common.TrackSelectionParameters.Builder b=core.getTrackSelectionParameters().buildUpon()
+     .clearOverridesOfType(androidx.media3.common.C.TRACK_TYPE_TEXT)
+     .setTrackTypeDisabled(androidx.media3.common.C.TRACK_TYPE_TEXT,index==0);
+    if(index>0)b.addOverride(options.get(index-1));
+    core.setTrackSelectionParameters(b.build());
+   }).show();
+  return true;
+ }
  void audio(com.google.android.exoplayer2.audio.AudioAttributes a,boolean focus){
   core.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder().setUsage(a.usage).setContentType(a.contentType).setFlags(a.flags).build(),focus);
  }
@@ -84,6 +119,13 @@ final class Bridge extends DostTVBasePlayer {
   error=null; item=list.get(0);
   MediaItem.LocalConfiguration config=item.localConfiguration;
   androidx.media3.common.MediaItem.Builder b=new androidx.media3.common.MediaItem.Builder().setUri(config.uri).setMimeType(config.mimeType);
+  List<androidx.media3.common.MediaItem.SubtitleConfiguration> subs=new ArrayList<>();
+  for(MediaItem.SubtitleConfiguration sub:config.subtitleConfigurations){
+   subs.add(new androidx.media3.common.MediaItem.SubtitleConfiguration.Builder(sub.uri)
+    .setMimeType(sub.mimeType).setLanguage(sub.language).setLabel(sub.label)
+    .setSelectionFlags(sub.selectionFlags).setRoleFlags(sub.roleFlags).setId(sub.id).build());
+  }
+  b.setSubtitleConfigurations(subs);
   core.setMediaItem(b.build(),pos);return done();
  }
  protected ListenableFuture<?> handleSetTrackSelectionParameters(TrackSelectionParameters p){

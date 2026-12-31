@@ -4,7 +4,10 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   p=u.urlparse(self.path)
   a=u.parse_qs(p.query).get("action",[""])[0]
-  if p.path.endswith(('.ts','.mp4')):
+  if p.path.endswith('.mkv'):
+   data=open('sample.mkv','rb').read()
+   typ='video/x-matroska'
+  elif p.path.endswith(('.ts','.mp4')):
    data=open('test.ts','rb').read()
    typ='video/mp2t'
   elif 'get.php' in p.path:

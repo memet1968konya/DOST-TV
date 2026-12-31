@@ -10,7 +10,7 @@ def u(i):return unpack_from('<I',b,i)[0]
 def w(i,v):pack_into('<I',b,i,v)
 def e(s):return s.encode('utf-16le')
 b=b.replace(e('apphosts.ibo39.dost.panel'),e('apphosts.ibo39.dost.media'))
-b=b.replace(e('4.2')+bytes(2),e('4.7')+bytes(2))
+b=b.replace(e('4.2')+bytes(2),e('4.8')+bytes(2))
 n=u(16); off=8+u(28); end=8+u(12)
 def string(i):
  if i>=n:return ''
@@ -23,7 +23,7 @@ while p<len(b):
   tag=string(u(p+20))
   for j in range(p+36,p+36+20*(u(p+28)&65535),20):
    k=string(u(j+4));v=u(j+16)
-   if tag=='manifest' and k=='versionCode':w(j+16,50)
+   if tag=='manifest' and k=='versionCode':w(j+16,51)
    if tag=='application' and k=='label':
     w(j+8,n);w(j+12,0x03000008);w(j+16,n)
    if tag=='activity' and k=='name' and string(v)=='com.flextv.livestore.activities.HomeActivity':
@@ -40,7 +40,7 @@ assert len(activities)==2
 b[after:after]=b''.join(activities)
 extra=bytearray()
 offsets=bytearray()
-for name in ['DOST TV 4.7','at.dizi.rehber.Ana','at.dizi.rehber.Oynat']:
+for name in ['DOST TV 4.8','at.dizi.rehber.Ana','at.dizi.rehber.Oynat']:
  offsets+=pack('<I',end-off+len(extra))
  extra+=pack('<H',len(name))+e(name)+bytes(2)
 extra+=bytes(-len(extra)%4)
