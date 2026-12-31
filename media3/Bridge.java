@@ -8,7 +8,7 @@ import com.google.android.exoplayer2.trackselection.*;
 import com.google.common.util.concurrent.*;
 import java.util.*;
 
-final class Bridge extends SimpleBasePlayer {
+final class Bridge extends DostTVBasePlayer {
  private final androidx.media3.exoplayer.ExoPlayer core;
  private MediaItem item;
  private boolean first,closed;

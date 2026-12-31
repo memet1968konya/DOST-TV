@@ -28,6 +28,7 @@ get "$repo/guava/33.3.1-android/guava-33.3.1-android.jar" new/guava.jar
 get "$repo/failureaccess/1.0.2/failureaccess-1.0.2.jar" new/failure.jar
 get https://dl.google.com/dl/android/maven2/androidx/concurrent/concurrent-futures/1.1.0/concurrent-futures-1.1.0.jar old/futures.jar
 python3 "$src/shade.py"
+python3 "$src/adapter.py"
 get https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.39.0/ecj-3.39.0.jar ecj.jar
 java -jar ecj.jar -proc:none -nowarn -1.8 -cp "$(echo old/*.jar isolated/*.jar "$lib"|tr ' ' :)" -d classes "$src"/*.java
 java -cp "$bt/lib/d8.jar" com.android.tools.r8.D8 --min-api 21 --lib "$lib" --classpath old/futures.jar --classpath old/guava.jar --classpath old/exoplayer-common.jar --classpath old/exoplayer-core.jar --output dex isolated/*.jar $(find classes -name '*.class')
