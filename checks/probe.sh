@@ -12,6 +12,15 @@ zip -q probe.apk classes.dex
 keytool -genkeypair -keystore runner.p12 -alias runner -storepass ephemeral -keyalg RSA -dname CN=Runner
 echo 'bf92dbfab28f968d13df98991285c56f71b1b0de638859b9dc80775b43c54293  current.apk' | sha256sum -c -
 "$bt/apksigner" verify --print-certs current.apk | grep -F '5fc93b3a31a5f89a4a53f2db4e4ae96076451b15de6437f60f6799e752713cfe'
+echo '1ed3a1ba036491e6bcee528252b1c1a952f63a6796d2a1a42a0b3c4f541ddfe5  previous.apk' | sha256sum -c -
+pkg=apphosts.ibo39.dost.media
+adb install -g previous.apk
+adb shell dumpsys package "$pkg" | grep 'versionCode=49 '
+adb install -r -g current.apk
+adb shell dumpsys package "$pkg" | grep 'versionCode=50 '
+echo "Signed upgrade 49 to 50 OK"
+# Remove only this disposable emulator's install before test signing.
+adb uninstall "$pkg"
 for f in current probe; do
  "$bt/apksigner" sign --ks runner.p12 --ks-pass pass:ephemeral "$f.apk"
  adb install -g "$f.apk"
