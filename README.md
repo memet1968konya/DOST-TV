@@ -1,9 +1,13 @@
-# DOST TV Panel 4.1
+# DOST TV Panel 4.2
 
 [Android TV için indir](https://github.com/memet1968konya/DOST-TV/releases/latest/download/DOST-TV.apk) · [Sürümler](https://github.com/memet1968konya/DOST-TV/releases)
 
 **İlk kurulum**  
-DOST TV Panel, 3.9 ve DNS Test 4.0 yanında ayrı kurulur. Eski uygulamanızı silmeniz gerekmez. 4.1 paket adı `apphosts.ibo39.dost.panel` ve sürüm kodu 44. Fiziksel TV testi bekleniyor.
+DOST TV Panel, 3.9 ve DNS Test 4.0 yanında ayrı kurulur. Eski uygulamanızı silmeniz gerekmez. 4.1 üzerine güncelleme olarak kurulur. 4.2 paket adı `apphosts.ibo39.dost.panel` ve sürüm kodu 45. Fiziksel TV testi bekleniyor.
+
+## Kayıtlı listeler
+
+Panelden onaylanan ve uygulamada eklenen listeler TV’de saklanır. Sunucudan boş liste gelirse yerel kayıtlar korunur. Yerel listeler düğmesiyle kayıtları kaldırabilirsiniz. Uygulama verilerini silmek yerel kayıtları da siler. 4.1’de kaybolmuş kayıtları bir kez daha göndermeniz gerekebilir.
 
 ## Liste gönderme
 

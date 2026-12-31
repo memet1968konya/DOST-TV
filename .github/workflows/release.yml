@@ -19,6 +19,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/test" Lists.java $(find tests -name "*.java")
+          java -ea -cp "$RUNNER_TEMP/test" Restart
           cat apk-parts/part-* > DOST-TV.apk
           sha=$(jq -er .sha256 update.json)
           code=$(jq -er .app_version_code update.json)
@@ -35,7 +37,7 @@ jobs:
           head -1 info.txt
           grep -F "package: name='apphosts.ibo39.dost.panel' versionCode='$code' versionName='$ver'" info.txt
           if ! gh release view "$tag" > /dev/null 2>&1; then
-            gh release create "$tag" DOST-TV.apk update.json --target "$GITHUB_SHA" --latest --title "DOST TV Panel $ver" --notes "İlk geçişte ayrı kurulum gerekir. Playlist ekranında eşleştirme kodu ve güncelleme kontrolü eklendi. HTTP bağlantıları şifrelenmez. TV testi bekleniyor."
+            gh release create "$tag" DOST-TV.apk update.json --target "$GITHUB_SHA" --latest --title "DOST TV Panel $ver" --notes "4.1 üzerine kurulur. Yerel listeler açılışta geri yüklenir. Playlist alt yazıları kaldırıldı. HTTP bağlantıları şifrelenmez. TV testi bekleniyor."
           fi
           for file in DOST-TV.apk update.json; do
             curl -fsSL --retry 5 --retry-all-errors --retry-delay 4 "$base/latest/download/$file" -o "$file.public"
