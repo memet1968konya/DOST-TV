@@ -1,0 +1,41 @@
+name: Media3 Live TV 4.7
+on:
+  push:
+    branches: [tv47-release]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=52992731195
+          test "$(gh run view "$run" --json conclusion -q .conclusion)" = success
+          sha=$(gh run view "$run" --json headSha -q .headSha)
+          test "$sha" = "9621e828d67d4ed5ecccb6c78fb3e67128f07f81"
+          test "$(git rev-parse HEAD:current.apk)" = 717b3627391779fc717ad650c8048c7f0dba1d0f
+          cp current.apk delivery/DOST-TV.apk
+          python3 media3/verify.py delivery/DOST-TV.apk
+          cd delivery
+          echo "$(jq -r .sha256 update.json)  DOST-TV.apk" | sha256sum -c -
+          signer=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs DOST-TV.apk | grep -F '5fc93b3a31a5f89a4a53f2db4e4ae96076451b15de6437f60f6799e752713cfe'
+          gh release download media3 -p update.json -D ../prior
+          jq -e '.app_version_code | tonumber | . == 49 or . == 50' ../prior/update.json
+          if ! gh release view v4.7-50 >/dev/null 2>&1; then
+            gh release create v4.7-50 DOST-TV.apk update.json --target "$GITHUB_SHA" --latest=false --title 'DOST TV 4.7 · Live TV' --notes 'Live TV açılırken yaşanan kapanma düzeltildi. 4.6 üzerine kurulum, kumandayla Live TV açılışı ve örnek yayın Android 11 emülatöründe doğrulandı. Fiziksel TV testi bekleniyor.'
+          fi
+          gh release download v4.7-50 -p DOST-TV.apk -p update.json -D ../verified
+          cmp DOST-TV.apk ../verified/DOST-TV.apk
+          cmp update.json ../verified/update.json
+          echo "Release APK verified"
+          gh release upload media3 update.json --clobber
+          gh release download media3 -p update.json -D ../published
+          cmp update.json ../published/update.json
+          echo "Media3 feed verified"
+          cat ../published/update.json
