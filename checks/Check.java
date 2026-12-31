@@ -81,6 +81,8 @@ public class Check extends Instrumentation {
       try{Object p=a.getClass().getField("player").get(a);
        Object g=cls("com.google.android.exoplayer2.Player").getMethod("getCurrentCues").invoke(p);
        java.util.List<?> cues=(java.util.List<?>)g.getClass().getField("cues").get(g);
+       Object tr=cls("com.google.android.exoplayer2.Player").getMethod("getCurrentTracks").invoke(p);
+       Log.i("PROBE","text selected "+tr.getClass().getMethod("isTypeSelected",int.class).invoke(tr,3));
        Log.i("PROBE","cue count "+cues.size());
        if(on&&!cues.isEmpty())Log.i("PROBE","CUE ON "+cues.get(0).getClass().getField("text").get(cues.get(0)));
        if(!on&&cues.isEmpty())Log.i("PROBE","CUE OFF OK");

@@ -18,7 +18,7 @@ jobs:
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg
-          printf '1\n00:00:00,100 --> 00:00:27,000\nDOST TEST TR\n' > sample.srt
+          for i in {0..28}; do printf '%d\n00:00:%02d,000 --> 00:00:%02d,000\nDOST TEST TR %d\n\n' "$((i+1))" "$i" "$((i+1))" "$i"; done > sample.srt
           ffmpeg -loglevel error -f lavfi -i color=blue:s=320x180:r=15:d=30 -i sample.srt -map 0:v -map 1:s -c:v libx264 -preset ultrafast -g 15 -c:s srt -metadata:s:s:0 language=tur -disposition:s:0 0 sample.mkv
           cp media3-unsigned.apk test48.apk
           sudo chmod 666 /dev/kvm

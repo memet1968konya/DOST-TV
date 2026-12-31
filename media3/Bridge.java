@@ -63,7 +63,7 @@ final class Bridge extends DostTVBasePlayer {
    }
   }
   if(options.isEmpty())return false;
-  new android.app.AlertDialog.Builder(host)
+  android.app.AlertDialog picker=new android.app.AlertDialog.Builder(host)
    .setTitle("tr".equals(lang)?"Altyazı":"de".equals(lang)?"Untertitel":"Subtitles")
    .setSingleChoiceItems(labels.toArray(new String[0]),checked,(dialog,index)->{
     dialog.dismiss();
@@ -74,6 +74,8 @@ final class Bridge extends DostTVBasePlayer {
     if(index>0)b.addOverride(options.get(index-1));
     core.setTrackSelectionParameters(b.build());
    }).show();
+  picker.getListView().requestFocus();
+  picker.getListView().setSelection(checked);
   return true;
  }
  void audio(com.google.android.exoplayer2.audio.AudioAttributes a,boolean focus){
