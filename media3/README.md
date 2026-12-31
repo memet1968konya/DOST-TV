@@ -1,0 +1,3 @@
+DOST TV 4.5 uses the verified 4.2 APK parts, Media3 1.11.2 and the legacy player UI. The 22F home assets come from ECHOAPK echo-3.1-dev (c818af4). Web Dizi uses ECHOAPK main (4e4b114) without its independent updater or local file browser.
+
+Run bash media3/build.sh from a clean directory with Android SDK 35 and JDK 21. The result is unsigned. The weekly workflow builds candidates for newer stable releases only. Check Android minimum SDK, library dependencies, DEX collisions, playback and TV remote behavior before bumping the app version and signing privately. Keep the 4.2 and standalone feeds separate. The Media3 feed uses releases/download/media3/update.json.

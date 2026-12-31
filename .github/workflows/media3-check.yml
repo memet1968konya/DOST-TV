@@ -1,0 +1,28 @@
+name: Media3 stable build
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - id: stable
+        run: python3 media3/check.py >> "$GITHUB_OUTPUT"
+      - name: Build unsigned candidate
+        if: steps.stable.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ steps.stable.outputs.version }}
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          bash media3/build.sh "$VERSION"
+      - uses: actions/upload-artifact@v4
+        if: steps.stable.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          name: Media3-${{ steps.stable.outputs.version }}-unsigned
+          path: media3-unsigned.apk
+          if-no-files-found: error
