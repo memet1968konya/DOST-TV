@@ -16,7 +16,7 @@ jobs:
           cd standalone
           echo "$(jq -r .sha256 update.json)  DOST-TV.apk" | sha256sum -c -
           tag="v$(jq -r .app_version update.json)-$(jq -r .app_version_code update.json)"
-          gh release create "$tag" DOST-TV.apk update.json --target "$GITHUB_SHA" --latest=false --title "DOST TV $tag – Yeni kurulum" --notes "4.2 yanında ayrı kurulur. Listeler otomatik aktarılmaz. TV üzerinde doğrulanmadı."
+          gh release create "$tag" DOST-TV.apk update.json --target "$GITHUB_SHA" --latest=false --title "DOST TV $tag – Yeni kurulum" --notes "4.3 üzerine kurulur. 4.1 açılış akışı geri getirildi. 4.2 yerel liste kurtarma özelliği yoktur. TV üzerinde doğrulanmadı."
           if gh release view direct >/dev/null 2>&1; then
             gh release upload direct update.json --clobber
           else
