@@ -1,0 +1,25 @@
+name: Android startup comparison
+on:
+  push:
+    branches: [android-startup]
+permissions:
+  contents: read
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          cat apk-parts/part-* > original.apk
+          curl -fsSL --retry 3 https://github.com/memet1968konya/DOST-TV/releases/download/v4.5-48/DOST-TV.apk -o current.apk
+          echo "75cb9805125aca2fe0e097125a14ba81d1b5702cc1d6cbe4ffbd1026e8175c9b  current.apk" | sha256sum -c -
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: tv_1080p
+          disable-animations: true
+          script: bash media3/startup.sh
