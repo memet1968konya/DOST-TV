@@ -1,0 +1,20 @@
+name: DOST TV 4.8
+on:
+  push:
+    branches: [tv48-release]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          sha256sum "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar"
+          mkdir -p sdk
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" sdk/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signing-tool
+          path: sdk/apksigner.jar
+          retention-days: 1
