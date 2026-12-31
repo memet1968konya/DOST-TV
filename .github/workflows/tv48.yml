@@ -1,20 +1,39 @@
-name: DOST TV 4.8
+name: DOST TV Next 4.8
 on:
   push:
     branches: [tv48-release]
+    paths: ['next/**', '.github/workflows/tv48.yml']
 permissions:
-  contents: read
-  actions: read
+  contents: write
 jobs:
-  verify:
+  publish:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          sha256sum "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar"
-          mkdir -p sdk
-          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" sdk/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: signing-tool
-          path: sdk/apksigner.jar
-          retention-days: 1
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd next
+          cat part-* > DOST-TV.apk
+          echo "$(jq -er .sha256 update.json)  DOST-TV.apk" | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs DOST-TV.apk > cert
+          grep -Fx 'Signer #1 certificate SHA-256 digest: c25a1c0fa126902fb10eaffd159747c3f1fd8a0837499555d7bfa344d88427a6' cert
+          "$tools/aapt" dump badging DOST-TV.apk > info
+          grep -F "package: name='apphosts.ibo39.dost.tvnew' versionCode='51' versionName='4.8'" info
+          grep -F "leanback-launchable-activity: name='com.flextv.livestore.MainActivity'" info
+          if ! gh release view v4.8-51 >/dev/null 2>&1; then
+            gh release create v4.8-51 DOST-TV.apk update.json --target "$GITHUB_SHA" --latest=false --title 'DOST TV 4.8 · TV testi' --notes 'Ayrı paket. 4.7 silinmeden kurulur. Listeler otomatik aktarılmaz. TV açılışı doğrudan oynatıcıya gider. Fiziksel TV testi bekleniyor.'
+          fi
+          gh release download v4.8-51 -p DOST-TV.apk -p update.json -D verify
+          cmp DOST-TV.apk verify/DOST-TV.apk
+          cmp update.json verify/update.json
+          if ! gh release view tvnext >/dev/null 2>&1; then
+            gh release create tvnext DOST-TV.apk update.json --target "$GITHUB_SHA" --latest=false --title 'DOST TV Next' --notes '4.8 ve sonraki sürümler için sabit bağlantı.'
+          fi
+          gh release download tvnext -p DOST-TV.apk -p update.json -D stable
+          cmp DOST-TV.apk stable/DOST-TV.apk
+          cmp update.json stable/update.json
