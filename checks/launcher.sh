@@ -17,4 +17,5 @@ for mode in cold warm; do
  grep -F "$pkg/" active.txt || launch_bad=1
 done
 adb logcat -d -s ActivityTaskManager AndroidRuntime | grep -E 'START u|FATAL EXCEPTION|Caused by' | cut -c1-160 | tail -25 || true
+adb logcat -d -b crash | grep -E 'AndroidRuntime: (Process:|.*Exception|.*at [a-z])' | sed -E 's#https?://[^ ]+#(URL)#g' | head -38
 exit "$launch_bad"

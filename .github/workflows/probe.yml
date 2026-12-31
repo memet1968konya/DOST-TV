@@ -19,6 +19,7 @@ jobs:
           disable-animations: true
           script: bash checks/launcher.sh
   launch:
+    needs: launcher
     runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
