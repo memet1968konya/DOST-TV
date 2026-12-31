@@ -18,3 +18,10 @@ adb logcat -c
 adb shell am instrument -w tv.test/.Check || true
 adb logcat -d -s PROBE DOST AndroidRuntime ExoPlayerImplInternal |head -120
 cat server.log|tail -4
+for scene in LiveActivity MoviePlayerActivity SeasonActivity; do
+ adb logcat -c
+ timeout 32 adb shell am instrument -w -e scene "$scene" tv.test/.Check || true
+ adb logcat -d -s PROBE DOST AndroidRuntime ExoPlayerImplInternal |head -70
+ adb shell am force-stop apphosts.ibo39.dost.media
+done
+tail -10 server.log

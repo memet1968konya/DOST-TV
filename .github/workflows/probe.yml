@@ -12,8 +12,6 @@ jobs:
       - uses: actions/checkout@v6
       - run: |
           cat apk-parts/part-* > original.apk
-          curl -fsSL --retry 3 https://github.com/memet1968konya/DOST-TV/releases/download/v4.6-49/DOST-TV.apk -o current.apk
-          echo "1ed3a1ba036491e6bcee528252b1c1a952f63a6796d2a1a42a0b3c4f541ddfe5  current.apk" | sha256sum -c -
           sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
