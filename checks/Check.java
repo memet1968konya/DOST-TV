@@ -22,6 +22,7 @@ public class Check extends Instrumentation {
     field.setAccessible(true);field.set(info,"1");
    }
    pref.getClass().getMethod("setSharedPreferenceAppInfo",infoType).invoke(pref,info);
+   set(pref,"SharedPreferenceDeviceType","TV");
    Object category=cls(base+"models.CategoryModel").getConstructor(String.class,String.class).newInstance("1","Demo");
    pref.getClass().getMethod("setSharedPreferenceLiveCategory",java.util.List.class).invoke(pref,java.util.Collections.singletonList(category));
    Class<?> controller=cls(base+"helper.RealmController");
