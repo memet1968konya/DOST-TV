@@ -39,20 +39,19 @@ jobs:
           adb install -r -g next.apk
           adb shell dumpsys package "$pkg" | grep -m1 'versionCode=54'
           adb shell input keyevent 82
-          for i in 1; do
+          for i in 1 2; do
             adb shell am force-stop "$pkg"
             adb logcat -c
             adb shell am start -W -n "$pkg/com.flextv.livestore.MainActivity"
-            sleep 16
+            sleep 22
             adb shell dumpsys activity activities | grep -m1 mResumedActivity | grep -F "$pkg/"
             adb shell pidof "$pkg"
             if adb logcat -b crash -d | grep -q 'FATAL EXCEPTION'; then adb logcat -b crash -d; exit 1; fi
           done
-          sed -e 's/sleep 16/sleep 16/' -e 's/pkg=apphosts.ibo39.dost.media/pkg=apphosts.ibo39.dost.tvnew/' -e 's/com.andyhax.MainActivity/com.flextv.livestore.MainActivity/g' -e '/adb install -g current.apk/d' media3/live.sh > playback.sh
+          sed -e 's/sleep 16/sleep 25/' -e 's/pkg=apphosts.ibo39.dost.media/pkg=apphosts.ibo39.dost.tvnew/' -e 's/com.andyhax.MainActivity/com.flextv.livestore.MainActivity/g' -e '/adb install -g current.apk/d' media3/live.sh > playback.sh
           sed -i '/^adb logcat -c$/a expected_pid=""' playback.sh
           sed -i 's/adb shell pidof "$pkg" || break/current_pid=$(adb shell pidof "$pkg") || exit 1; expected_pid=${expected_pid:-$current_pid}; test "$expected_pid" = "$current_pid" || exit 1/' playback.sh
           echo 'test "$expected_pid" = "$(adb shell pidof "$pkg")"' >> playback.sh
-          sed -i '/^ sleep 7$/a\ if grep -q "GET /live/demo/demo/1.ts" server.log; then break; fi' playback.sh
           bash playback.sh
           bash tv51/sub.sh
           adb shell pidof "$pkg"
