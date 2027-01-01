@@ -1,0 +1,87 @@
+name: DOST TV 5.0 tested update
+on:
+  push:
+    branches: [tv50-work]
+    paths: ['tv50/update.json', '.github/workflows/tv50-release.yml']
+permissions:
+  contents: read
+concurrency: dost-tvnext-release
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -euxo pipefail
+          cat tv49/part-* > old.apk
+          cat tv50/part-* > next.apk
+          echo "$(jq -er .sha256 tv50/update.json)  next.apk" | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs next.apk > cert
+          grep -Fx 'Signer #1 certificate SHA-256 digest: c25a1c0fa126902fb10eaffd159747c3f1fd8a0837499555d7bfa344d88427a6' cert
+          "$tools/zipalign" -c -P 16 4 next.apk
+          "$tools/aapt" dump badging next.apk > info
+          grep -F "package: name='apphosts.ibo39.dost.tvnew' versionCode='53' versionName='5.0'" info
+          grep -F "leanback-launchable-activity: name='com.flextv.livestore.MainActivity'" info
+          sudo chmod 666 /dev/kvm
+          cat > smoke.sh <<'SCRIPT'
+          set -eu
+          pkg=apphosts.ibo39.dost.tvnew
+          adb install -g old.apk
+          adb install -r -g next.apk
+          adb shell dumpsys package "$pkg" | grep -m1 'versionCode=53'
+          adb shell input keyevent 82
+          for i in 1 2; do
+            adb shell am force-stop "$pkg"
+            adb logcat -c
+            adb shell am start -W -n "$pkg/com.flextv.livestore.MainActivity"
+            sleep 16
+            adb shell dumpsys activity activities | grep -m1 mResumedActivity | grep -F "$pkg/"
+            adb shell pidof "$pkg"
+            if adb logcat -b crash -d | grep -q 'FATAL EXCEPTION'; then adb logcat -b crash -d; exit 1; fi
+          done
+          sed -e 's/sleep 16/sleep 25/' -e 's/pkg=apphosts.ibo39.dost.media/pkg=apphosts.ibo39.dost.tvnew/' -e 's/com.andyhax.MainActivity/com.flextv.livestore.MainActivity/g' -e '/adb install -g current.apk/d' media3/live.sh > playback.sh
+          bash playback.sh
+          adb shell pidof "$pkg"
+          grep -q "/live/demo/demo/1.ts HTTP/1.1.*200" server.log
+          if adb logcat -b crash -d | grep -q 'FATAL EXCEPTION'; then adb logcat -b crash -d; exit 1; fi
+          SCRIPT
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: tv_1080p
+          disable-animations: true
+          script: bash smoke.sh
+  publish:
+    needs: startup
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd tv50
+          cat part-* > DOST-TV.apk
+          echo "$(jq -er .sha256 update.json)  DOST-TV.apk" | sha256sum -c -
+          gh release download tvnext -p update.json -D prior
+          jq -e '.app_version_code == 52 or .app_version_code == 53' prior/update.json
+          if ! gh release view v5.0-53 >/dev/null 2>&1; then
+            gh release create v5.0-53 DOST-TV.apk update.json --target "$GITHUB_SHA" --latest=false --title 'DOST TV 5.0 · Kanal Bakımda' --notes '4.9 üzerine kurulur. Üç dilli bakım ekranı, yükleme animasyonu gizlendi. Yayın motoru ve listeler aynı. Android TV emülatöründe yükseltme ve örnek yayın isteği test edildi.'
+          fi
+          gh release download v5.0-53 -p DOST-TV.apk -p update.json -D verify
+          cmp DOST-TV.apk verify/DOST-TV.apk
+          cmp update.json verify/update.json
+          gh release upload tvnext DOST-TV.apk update.json --clobber
+          gh release download tvnext -p DOST-TV.apk -p update.json -D stable
+          cmp DOST-TV.apk stable/DOST-TV.apk
+          cmp update.json stable/update.json
