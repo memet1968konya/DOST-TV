@@ -1,4 +1,4 @@
-name: DOST TV 5.1 player build
+name: DOST TV 5.2 player build
 on:
   push:
     branches: [tv50-work]
@@ -55,6 +55,7 @@ jobs:
           cat tv50/part-* > base.apk
           echo "09827fbd259e927d749d3babb7693d6c651fa2ee67984b71a0d14589f9917002  base.apk" | sha256sum -c
           python3 -c 'import PIL' || pip install Pillow
+          sed -i "s/+16,54/+16,55/;s/'5.1'.encode/'5.2'.encode/" tv51/build.py
           python3 tv51/build.py
           "$bt/zipalign" -P 16 4 raw.apk out/unsigned.apk
           "$bt/aapt" dump badging out/unsigned.apk | head -1 || true
