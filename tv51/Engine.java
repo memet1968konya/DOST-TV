@@ -56,9 +56,10 @@ public final class Engine {
  }
  public static boolean subtitles(Activity a,Player p){
   if(a.isFinishing()||a.isDestroyed()||p==null)return false;
-  new AlertDialog.Builder(a).setTitle("Oynatıcı ve altyazı").setItems(new String[]{"Gömülü altyazılar","Altyazı indir · SRT / VTT","VLC · Dahili","IJK · Dahili","Harici oynatıcı seç"},(dialog,i)->{
+  new AlertDialog.Builder(a).setTitle("Oynatıcı ve altyazı").setItems(new String[]{"Gömülü altyazılar","Altyazı indir · SRT / VTT","VLC · Dahili","IJK · Dahili","Harici oynatıcı seç","İndirilen altyazıyı kapat"},(dialog,i)->{
    try{
     if(i==0){if(!Enginf.subtitles(a,p))note(a,"Gömülü altyazı bulunamadı.");return;}
+    if(i==5){clear(a);return;}
     if(i==1){prompt(a,p);return;}
     Uri u=source(p);
     if(i==2||i==3){new Cinema(a,p,u,i==2).show();return;}
@@ -109,29 +110,65 @@ public final class Engine {
      if(a.isFinishing()||a.isDestroyed())return;
      try{
       if(token!=media(field(p,"core")))throw new IOException();
-      apply(p,Uri.fromFile(file),vtt?"text/vtt":"application/x-subrip");
+      display(a,p,token,s);
       note(a,"Altyazı eklendi.");
      }catch(Exception e){note(a,"Altyazı eklenemedi. Media3 ile tekrar deneyin.");}
     });
    }catch(Exception e){a.runOnUiThread(()->note(a,"HTTPS adresini ve SRT/VTT biçimini kontrol edin."));}
   }).start();
  }
- static void apply(Player p,Uri uri,String mime)throws Exception{
+ static final String TAG="dost.subtitle.overlay";
+ static void clear(Activity a){
+  ViewGroup root=(ViewGroup)a.getWindow().getDecorView();
+  View old=root.findViewWithTag(TAG);
+  if(old!=null)root.removeView(old);
+ }
+ static long ms(String stamp){
+  String[] v=stamp.replace(',','.').split(":");
+  long hours=v.length==3?Long.parseLong(v[0]):0;
+  return hours*3600000L+Long.parseLong(v[v.length-2])*60000L+Math.round(Double.parseDouble(v[v.length-1])*1000);
+ }
+ static void display(Activity a,Player p,Object token,String data)throws Exception{
+  java.util.regex.Pattern timing=java.util.regex.Pattern.compile("(?m)^\\s*((?:\\d+:)?\\d{2}:\\d{2}[,.]\\d{3})\\s*-->\\s*((?:\\d+:)?\\d{2}:\\d{2}[,.]\\d{3})[^\\n]*\\n");
+  TreeMap<Long,String> cues=new TreeMap<>();
+  TreeMap<Long,Long> ends=new TreeMap<>();
+  for(String block:data.replace("\r","").split("\\n[ \\t]*\\n+")){
+   java.util.regex.Matcher m=timing.matcher(block);
+   if(!m.find())continue;
+   long begin=ms(m.group(1)),end=ms(m.group(2));
+   String body=block.substring(m.end()).trim().replaceAll("<[^>]+>","").replace("&amp;","&").replace("&lt;","<").replace("&gt;",">");
+   if(end>begin&&!body.isEmpty()){cues.put(begin,body);ends.put(begin,end);}
+  }
+  if(cues.isEmpty())throw new IOException();
   Object core=field(p,"core");
-  Class<?> player=Class.forName("androidx.media3.common.Player");
-  Class<?> item=Class.forName("androidx.media3.common.MediaItem");
-  Object current=player.getMethod("getCurrentMediaItem").invoke(core);
-  Object builder=item.getMethod("buildUpon").invoke(current);
-  Class<?> sub=Class.forName("androidx.media3.common.MediaItem$SubtitleConfiguration$Builder");
-  Object b=sub.getConstructor(Uri.class).newInstance(uri);
-  sub.getMethod("setMimeType",String.class).invoke(b,mime);
-  sub.getMethod("setSelectionFlags",int.class).invoke(b,1);
-  sub.getMethod("setLabel",String.class).invoke(b,"DOST · İndirilen");
-  builder.getClass().getMethod("setSubtitleConfigurations",List.class).invoke(builder,Collections.singletonList(sub.getMethod("build").invoke(b)));
-  Object next=builder.getClass().getMethod("build").invoke(builder);
-  Object pos=player.getMethod("getCurrentPosition").invoke(core);
-  player.getMethod("setMediaItem",item,long.class).invoke(core,next,pos);
-  player.getMethod("prepare").invoke(core);
+  Method pos=Class.forName("androidx.media3.common.Player").getMethod("getCurrentPosition");
+  clear(a);
+  ViewGroup root=(ViewGroup)a.getWindow().getDecorView();
+  TextView label=new TextView(a);
+  label.setTag(TAG);
+  label.setTextColor(0xffffffff);label.setBackgroundColor(0xb0000000);
+  label.setGravity(Gravity.CENTER);label.setPadding(18,4,18,4);
+  label.setTextSize(0,Math.max(20f,root.getHeight()*.045f));
+  label.setMaxWidth((int)(root.getWidth()*.92));
+  label.setVisibility(View.INVISIBLE);
+  FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+  lp.bottomMargin=root.getHeight()/10;root.addView(label,lp);
+  label.post(new Runnable(){
+   String previous="";
+   public void run(){
+    if(label.getParent()==null)return;
+    try{
+     if(a.isDestroyed()||a.isFinishing()||media(core)!=token){root.removeView(label);return;}
+     long t=(Long)pos.invoke(core);
+     Long begin=cues.floorKey(t);
+     String value=begin!=null&&t<ends.get(begin)?cues.get(begin):"";
+     if(!previous.equals(value)){
+      label.setText(value);label.setVisibility(value.isEmpty()?View.INVISIBLE:View.VISIBLE);previous=value;
+     }
+     label.postDelayed(this,120);
+    }catch(Exception e){root.removeView(label);}
+   }
+  });
  }
 }
 
