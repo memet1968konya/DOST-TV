@@ -26,8 +26,39 @@ jobs:
           for p in java armv7a arm64 x86 x86_64; do sha256sum libs/$p.aar; done
           unzip -p libs/vlc.aar classes.jar > libs/vlc.jar
           unzip -p libs/java.aar classes.jar > libs/ijk.jar
-          javap -classpath libs/vlc.jar org.videolan.libvlc.interfaces.IVLCVout
-          unzip -l libs/arm64.aar |tail
+          cat <<'HASH' | sha256sum -c
+          408d8bb7905ecd3cc3e427ec46dc74be0ce8cdaa0508267188ffcdcf0c29c68d  libs/java.aar
+          dcd76afad49954d5bd205ada8f661804c0c9f8e8e8f113fc931799b4df2b866a  libs/armv7a.aar
+          12d5324160415afd678e901cf9cbfb28c2be5ff2918f9e576f40b8d7c1ac9841  libs/arm64.aar
+          1a23aa9da7b8e51877abb26538dcaa487bb1c2d5be8b15da71a4b9a6f39ce50a  libs/x86.aar
+          ef93518f7bf943a562ba01dd41163f19e03acec8e71ecce07213b9f49d7a255d  libs/x86_64.aar
+          HASH
+          mkdir -p dex classes stub/com/google/android/exoplayer2/{audio,analytics} stub/tv/dost/media
+          r=stub/com/google/android/exoplayer2
+          echo 'package com.google.android.exoplayer2; public interface Player {}' > $r/Player.java
+          echo 'package com.google.android.exoplayer2; public interface ExoPlayer extends Player {class Builder{}}' > $r/ExoPlayer.java
+          echo 'package com.google.android.exoplayer2.audio; public class AudioAttributes {}' > $r/audio/AudioAttributes.java
+          echo 'package com.google.android.exoplayer2.analytics; public interface AnalyticsListener {}' > $r/analytics/AnalyticsListener.java
+          sed 's/public final class Engine/class Enginf/; /public static Player create/,$d' tv51/Engine.java |grep -v 'public static void' > stub/tv/dost/media/Enginf.java
+          cat >> stub/tv/dost/media/Enginf.java <<'END'
+          static native Player create(Context c,ExoPlayer.Builder b);
+          static native void audio(Player p,com.google.android.exoplayer2.audio.AudioAttributes a,boolean f);
+          static native void analytics(Player p,com.google.android.exoplayer2.analytics.AnalyticsListener l);
+          static native boolean subtitles(Activity a, Player p);
+          }
+          END
+          android="$ANDROID_HOME/platforms/android-35/android.jar"
+          javac -source 8 -target 8 -cp "$android:libs/*" -d classes $(find stub tv51 -name '*.java')
+          rm classes/tv/dost/media/Enginf.class
+          "$bt/d8" --min-api 21 --lib "$android" --output dex libs/*.jar classes/tv/dost/media/*.class
+          test ! -f dex/classes2.dex
+          cat tv50/part-* > base.apk
+          echo "09827fbd259e927d749d3babb7693d6c651fa2ee67984b71a0d14589f9917002  base.apk" | sha256sum -c
+          python3 -c 'import PIL' || pip install Pillow
+          python3 tv51/build.py
+          "$bt/zipalign" -P 16 4 raw.apk out/unsigned.apk
+          "$bt/aapt" dump badging out/unsigned.apk | head -1 || true
+          sha256sum out/*
       - uses: actions/upload-artifact@v4
         with:
           name: candidate
