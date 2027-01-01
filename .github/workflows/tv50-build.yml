@@ -1,0 +1,36 @@
+name: DOST TV 5.0 resource build
+on:
+  push:
+    branches: [tv50-work]
+    paths:
+      - 'tv50/src/**'
+      - '.github/workflows/tv50-build.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -euxo pipefail
+          python3 -c 'import PIL' || python3 -m pip install Pillow
+          test -f /usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf || sudo apt-get install -y fonts-dejavu-core
+          cat tv49/part-* > old.apk
+          python3 tv50/src/patch50.py old.apk raw.apk
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir result
+          "$tools/zipalign" -f -P 16 4 raw.apk result/DOST-TV-5.0-unsigned.apk
+          "$tools/zipalign" -c -P 16 4 result/DOST-TV-5.0-unsigned.apk
+          "$tools/aapt" dump badging result/DOST-TV-5.0-unsigned.apk > badging.txt
+          grep -F "package: name='apphosts.ibo39.dost.tvnew' versionCode='53' versionName='5.0'" badging.txt
+          cp "$tools/lib/apksigner.jar" result/
+          sha256sum result/* > result/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DOST-TV-5.0-candidate
+          path: result
+          if-no-files-found: error
