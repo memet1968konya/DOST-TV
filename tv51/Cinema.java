@@ -7,7 +7,7 @@ import com.google.android.exoplayer2.Player;
 import org.videolan.libvlc.*;
 import tv.danmaku.ijk.media.player.IjkMediaPlayer;
 
-final class Cinema extends Dialog implements SurfaceHolder.Callback {
+final class Cinema extends android.app.Dialog implements SurfaceHolder.Callback {
  final Activity host;
  final Uri url;
  final boolean useVlc;
