@@ -1,4 +1,4 @@
-name: DOST TV 5.1 build
+name: DOST TV 5.1 player build
 on:
   push:
     branches: [tv50-work]
