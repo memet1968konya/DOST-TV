@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
   actions: read
-concurrency: dost-picture-test
+concurrency: dost-picture-release
 jobs:
   startup:
     runs-on: ubuntu-latest
@@ -15,22 +15,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          github-token: ${{ github.token }}
-          run-id: 53165404620
-          name: candidate
-          path: candidate
-      - run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import base64,zlib,hashlib,json
-          cuts=json.loads(zlib.decompress(base64.b64decode(Path("tv51/signature").read_bytes())))
-          raw=Path("candidate/unsigned.apk").read_bytes()
-          data=b''.join(raw[p:q]+bytes.fromhex(t) for p,q,t in cuts)
-          assert hashlib.sha256(data).hexdigest()==json.loads(Path("tv51/update.json").read_text())["sha256"]
-          Path("next.apk").write_bytes(data)
-          PY
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v5.1-54 -p DOST-TV.apk -O next.apk
+          python3 -c 'import PIL' || pip install Pillow
       - run: |
           set -euxo pipefail
           cat tv50/part-* > old.apk
