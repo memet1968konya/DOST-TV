@@ -1,0 +1,6 @@
+DOST TV 5.1
+LibVLC Android 3.6.5 (VideoLAN) and IJKPlayer 0.8.8 (Bilibili) are separately linked, unmodified player libraries.
+https://code.videolan.org/videolan/libvlc-android
+https://github.com/bilibili/ijkplayer/tree/k0.8.8
+https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+See the respective upstream projects for sources, copyrights and third-party notices.
