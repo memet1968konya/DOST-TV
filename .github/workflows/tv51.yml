@@ -1,0 +1,27 @@
+name: DOST TV 5.1 build
+on:
+  push:
+    branches: [tv50-work]
+    paths: ['.github/workflows/tv51.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set -eu
+          base=https://repo.maven.apache.org/maven2
+          curl -fsSL "$base/org/videolan/android/libvlc-all/maven-metadata.xml" | grep '3\.6\.'|tail
+          for p in com/mcxiaoke/ijk/media/ijkplayer-java tv/danmaku/ijk/media/ijkplayer-java io/github/ksvc/ijkplayer-java; do
+            curl -fsSL "$base/$p/maven-metadata.xml" | tail -15
+          done
+          curl -fsSL "$base/org/videolan/android/libvlc-all/3.6.5/libvlc-all-3.6.5.aar" -o v.aar
+          unzip -p v.aar classes.jar > v.jar
+          javap -classpath v.jar org.videolan.libvlc.MediaPlayer |grep -E 'Time|attach|VLCVout|Media\(|isPlaying|Slave|EventListener'
+          unzip -l v.aar |grep .so$
+          curl -fsSL https://maven.aliyun.com/repository/public/tv/danmaku/ijk/media/ijkplayer-java/0.8.8/ijkplayer-java-0.8.8.aar -o i.aar
+          sha256sum *.aar
