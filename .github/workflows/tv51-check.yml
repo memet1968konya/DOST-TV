@@ -1,0 +1,99 @@
+name: DOST TV 5.1 picture check
+on:
+  push:
+    branches: [tv50-work]
+    paths: ['.github/workflows/tv51-check.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency: dost-picture-test
+jobs:
+  startup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 53165404620
+          name: candidate
+          path: candidate
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import base64,zlib,hashlib,json
+          cuts=json.loads(zlib.decompress(base64.b64decode(Path("tv51/signature").read_bytes())))
+          raw=Path("candidate/unsigned.apk").read_bytes()
+          data=b''.join(raw[p:q]+bytes.fromhex(t) for p,q,t in cuts)
+          assert hashlib.sha256(data).hexdigest()==json.loads(Path("tv51/update.json").read_text())["sha256"]
+          Path("next.apk").write_bytes(data)
+          PY
+      - run: |
+          set -euxo pipefail
+          cat tv50/part-* > old.apk
+          echo "$(jq -er .sha256 tv51/update.json)  next.apk" | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs next.apk > cert
+          grep -Fx 'Signer #1 certificate SHA-256 digest: c25a1c0fa126902fb10eaffd159747c3f1fd8a0837499555d7bfa344d88427a6' cert
+          "$tools/zipalign" -c -P 16 4 next.apk
+          "$tools/aapt" dump badging next.apk > info
+          grep -F "package: name='apphosts.ibo39.dost.tvnew' versionCode='54' versionName='5.1'" info
+          grep -F "leanback-launchable-activity: name='com.flextv.livestore.MainActivity'" info
+          sudo chmod 666 /dev/kvm
+          cat > smoke.sh <<'SCRIPT'
+          set -eu
+          pkg=apphosts.ibo39.dost.tvnew
+          adb install -g old.apk
+          adb install -r -g next.apk
+          adb shell dumpsys package "$pkg" | grep -m1 'versionCode=54'
+          adb shell input keyevent 82
+          for i in 1; do
+            adb shell am force-stop "$pkg"
+            adb logcat -c
+            adb shell am start -W -n "$pkg/com.flextv.livestore.MainActivity"
+            sleep 16
+            adb shell dumpsys activity activities | grep -m1 mResumedActivity | grep -F "$pkg/"
+            adb shell pidof "$pkg"
+            if adb logcat -b crash -d | grep -q 'FATAL EXCEPTION'; then adb logcat -b crash -d; exit 1; fi
+          done
+          sed -e 's/sleep 16/sleep 25/' -e 's/pkg=apphosts.ibo39.dost.media/pkg=apphosts.ibo39.dost.tvnew/' -e 's/com.andyhax.MainActivity/com.flextv.livestore.MainActivity/g' -e '/adb install -g current.apk/d' media3/live.sh > playback.sh
+          sed -i '/^adb logcat -c$/a expected_pid=""' playback.sh
+          sed -i 's/adb shell pidof "$pkg" || break/current_pid=$(adb shell pidof "$pkg") || exit 1; expected_pid=${expected_pid:-$current_pid}; test "$expected_pid" = "$current_pid" || exit 1/' playback.sh
+          echo 'test "$expected_pid" = "$(adb shell pidof "$pkg")"' >> playback.sh
+          bash playback.sh
+          bash tv51/check.sh
+          adb shell pidof "$pkg"
+          grep -q "/live/demo/demo/1.ts HTTP/1.1.*200" server.log
+          adb logcat -b crash -d > crash.log
+          python3 - <<'PY'
+          import re
+          log = open("crash.log").read()
+          for entry in re.split(r"FATAL EXCEPTION: ", log)[1:]:
+              if (entry.startswith("UiAutomation\n") and
+                  "java.lang.RuntimeException: Bad file descriptor" in entry and
+                  "apphosts.ibo39.dost.tvnew" not in entry):
+                  print("Emulator UI dump descriptor closed, app PID remained stable")
+                  continue
+              raise SystemExit(entry)
+          PY
+          SCRIPT
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          profile: tv_1080p
+          disable-animations: true
+          script: bash smoke.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames
+          path: |
+            VLC.png
+            IJK.png
+            SUB.png
+          retention-days: 1
