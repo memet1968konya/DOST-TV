@@ -1,0 +1,11 @@
+body,body[data-g=ana]{background:radial-gradient(ellipse at 10% -30%,#10433f,transparent 58%),#061426;color:#faf4de}
+#logo{max-width:23vw;object-fit:contain}
+#menu button,#hizli button,.kart,#kaldigin{color:#faf4de}
+#menu .sec,.sec{color:#5ce7b4;background:#123b39}
+#ana .kart{--tone:#f8c36a;--shade:#254047;background:linear-gradient(148deg,var(--shade),#0b2137 85%)}
+#ana .kart:nth-child(even){--tone:#5ce7b4;--shade:#10433f}
+#hizli,#kaldigin{background:#0d2439}
+#hizli h3,#kaldigin small,.kart span{color:#aff2cb}
+#hizli svg,#kaldigin:after,.favori{color:#f8c36a}
+body .odak,#ana .kart.odak,#hizli button.odak,#menu .odak,#kaldigin.odak{box-shadow:0 0 0 .45vh #f8c36a!important;background:linear-gradient(140deg,#08624e,#103343)!important;color:#faf4de!important}
+#ana .kart.odak svg{color:#f8c36a}
